@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<body>
+    <script>
+        window.loadPlugin = async function(id, wasmBase64) {
+            try {
+                const binary = Uint8Array.from(atob(wasmBase64), c => c.charCodeAt(0));
+                const hostAPI = {
+                    env: {
+                        setTheme: (themePtr) => {
+                            // Extract string from wasm memory and call back to RN
+                            window.ReactNativeWebView.postMessage(JSON.stringify({
+                                type: 'plugin_call',
+                                pluginId: id,
+                                method: 'setTheme',
+                                args: [themePtr === 1 ? 'dark' : 'light']
+                            }));
+                        }
+                    }
+                };
+                const { instance } = await WebAssembly.instantiate(binary, hostAPI);
+                // Call start or main if exists
+                if (instance.exports._start) instance.exports._start();
+
+                window.ReactNativeWebView.postMessage(JSON.stringify({
+                    type: 'plugin_ready',
+                    pluginId: id
+                }));
+            } catch (e) {
+                window.ReactNativeWebView.postMessage(JSON.stringify({
+                    type: 'plugin_error',
+                    pluginId: id,
+                    error: e.message
+                }));
+            }
+        };
+    </script>
+</body>
+</html>

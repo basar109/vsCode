@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+</head>
+<body>
+    <script>
+        // Minimal MicroPython loader
+        var Module = {
+            print: function(text) {
+                window.ReactNativeWebView.postMessage(JSON.stringify({type: 'stdout', data: text}));
+            },
+            printErr: function(text) {
+                window.ReactNativeWebView.postMessage(JSON.stringify({type: 'stderr', data: text}));
+            },
+            onRuntimeInitialized: function() {
+                window.ReactNativeWebView.postMessage(JSON.stringify({type: 'ready'}));
+            }
+        };
+
+        window.runPython = function(code) {
+            try {
+                // MicroPython wasm usually exports a function to execute strings
+                // This depends on the specific build. Most have a 'mp_js_do_str'
+                if (Module._mp_js_do_str) {
+                    Module._mp_js_do_str(code);
+                } else {
+                    console.error("MicroPython execution function not found");
+                }
+            } catch (e) {
+                window.ReactNativeWebView.postMessage(JSON.stringify({type: 'error', data: e.message}));
+            }
+        };
+    </script>
+    <script src="./micropython.js"></script>
+</body>
+</html>
